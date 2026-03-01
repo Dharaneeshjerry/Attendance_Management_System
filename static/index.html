@@ -1,0 +1,2446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FaceAttend — AI Attendance System</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #04050a;
+  --surface: #090b12;
+  --surface2: #0e1120;
+  --surface3: #141728;
+  --border: #1e2235;
+  --border2: #252840;
+  --cyan: #00e5ff;
+  --cyan-dim: rgba(0,229,255,0.12);
+  --cyan-glow: rgba(0,229,255,0.25);
+  --green: #00ff9d;
+  --green-dim: rgba(0,255,157,0.1);
+  --red: #ff4d6d;
+  --red-dim: rgba(255,77,109,0.1);
+  --amber: #ffb830;
+  --amber-dim: rgba(255,184,48,0.1);
+  --text: #e2e8ff;
+  --muted: #5a6080;
+  --muted2: #3a3f58;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Outfit', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Animated grid bg */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image:
+    linear-gradient(rgba(0,229,255,0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,229,255,0.025) 1px, transparent 1px);
+  background-size: 48px 48px;
+  animation: gridShift 20s linear infinite;
+  pointer-events: none; z-index: 0;
+}
+
+@keyframes gridShift {
+  0% { background-position: 0 0; }
+  100% { background-position: 48px 48px; }
+}
+
+/* Glow orbs */
+body::after {
+  content: '';
+  position: fixed;
+  width: 600px; height: 600px;
+  background: radial-gradient(circle, rgba(0,229,255,0.04) 0%, transparent 70%);
+  top: -100px; left: -100px;
+  pointer-events: none; z-index: 0;
+}
+
+/* ─── LOGIN ─── */
+#login-screen {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative; z-index: 1;
+}
+
+.login-wrap {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  width: 860px;
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 0 80px rgba(0,229,255,0.06);
+  animation: fadeUp 0.6s ease;
+}
+
+.login-left {
+  background: linear-gradient(135deg, #070a14, #0a0f20);
+  padding: 48px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+  border-right: 1px solid var(--border);
+}
+
+.login-left::before {
+  content: '';
+  position: absolute;
+  width: 300px; height: 300px;
+  background: radial-gradient(circle, rgba(0,229,255,0.1) 0%, transparent 70%);
+  bottom: -80px; right: -80px;
+}
+
+.brand-icon {
+  width: 56px; height: 56px;
+  background: var(--cyan-dim);
+  border: 1px solid rgba(0,229,255,0.3);
+  border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 26px;
+  margin-bottom: 24px;
+  position: relative;
+}
+
+.brand-icon::after {
+  content: '';
+  position: absolute; inset: -1px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(0,229,255,0.3), transparent);
+  z-index: -1;
+}
+
+.brand-name {
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -1px;
+  margin-bottom: 8px;
+}
+
+.brand-name span { color: var(--cyan); }
+
+.brand-desc {
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.7;
+  margin-bottom: 36px;
+}
+
+.feature-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  font-size: 13px;
+  color: #8892b0;
+  border-bottom: 1px solid var(--border);
+}
+
+.feature-item:last-child { border-bottom: none; }
+.feature-dot {
+  width: 6px; height: 6px;
+  background: var(--cyan);
+  border-radius: 50%;
+  flex-shrink: 0;
+  box-shadow: 0 0 8px var(--cyan);
+}
+
+.login-right { padding: 48px; }
+
+.login-title {
+  font-size: 22px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.login-sub { color: var(--muted); font-size: 13px; margin-bottom: 32px; }
+
+label {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  margin-bottom: 8px;
+}
+
+.input-wrap { position: relative; margin-bottom: 18px; }
+
+input[type="text"],
+input[type="password"],
+input[type="date"],
+select {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  padding: 13px 16px;
+  color: var(--text);
+  font-family: 'Outfit', sans-serif;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+input:focus, select:focus {
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 3px rgba(0,229,255,0.08);
+}
+
+.error-box {
+  background: var(--red-dim);
+  border: 1px solid rgba(255,77,109,0.3);
+  color: var(--red);
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  margin-bottom: 16px;
+  display: none;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 13px 22px;
+  border-radius: 10px;
+  border: none;
+  font-family: 'Outfit', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-cyan {
+  background: var(--cyan);
+  color: #000;
+  width: 100%;
+}
+
+.btn-cyan:hover {
+  background: #33eaff;
+  transform: translateY(-1px);
+  box-shadow: 0 8px 24px rgba(0,229,255,0.25);
+}
+
+.btn-outline {
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--border2);
+}
+
+.btn-outline:hover { border-color: var(--cyan); color: var(--cyan); }
+
+.btn-sm { padding: 8px 16px; font-size: 12px; border-radius: 8px; }
+
+.btn-red {
+  background: var(--red-dim);
+  color: var(--red);
+  border: 1px solid rgba(255,77,109,0.25);
+}
+
+.btn-red:hover { background: rgba(255,77,109,0.2); }
+
+.btn-green {
+  background: var(--green-dim);
+  color: var(--green);
+  border: 1px solid rgba(0,255,157,0.25);
+}
+
+.btn-green:hover { background: rgba(0,255,157,0.2); }
+
+.demo-hint {
+  font-size: 11px;
+  color: var(--muted2);
+  text-align: center;
+  margin-top: 16px;
+}
+
+.demo-hint strong { color: var(--muted); }
+
+/* ─── APP LAYOUT ─── */
+#app {
+  display: none;
+  min-height: 100vh;
+  position: relative; z-index: 1;
+}
+
+.sidebar {
+  position: fixed;
+  left: 0; top: 0; bottom: 0;
+  width: 230px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  z-index: 20;
+  animation: slideInLeft 0.4s ease;
+}
+
+@keyframes slideInLeft {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+
+.sidebar-brand {
+  padding: 22px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sidebar-icon {
+  width: 36px; height: 36px;
+  background: var(--cyan-dim);
+  border: 1px solid rgba(0,229,255,0.2);
+  border-radius: 9px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+}
+
+.sidebar-title {
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+
+.sidebar-title span { color: var(--cyan); }
+
+.nav-section-label {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: var(--muted2);
+  padding: 16px 20px 6px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 20px;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  border-left: 2px solid transparent;
+  transition: all 0.15s;
+  margin: 1px 0;
+}
+
+.nav-item:hover { color: var(--text); background: var(--surface2); }
+
+.nav-item.active {
+  color: var(--cyan);
+  border-left-color: var(--cyan);
+  background: var(--cyan-dim);
+}
+
+.nav-emoji { font-size: 15px; width: 22px; text-align: center; }
+
+.live-badge {
+  margin-left: auto;
+  background: var(--red);
+  color: #fff;
+  font-size: 9px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-weight: 700;
+  animation: pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+.sidebar-footer {
+  margin-top: auto;
+  padding: 16px 20px;
+  border-top: 1px solid var(--border);
+}
+
+.user-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.avatar {
+  width: 34px; height: 34px;
+  background: linear-gradient(135deg, var(--cyan), #0066ff);
+  border-radius: 9px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: #000;
+}
+
+.user-name { font-size: 13px; font-weight: 600; }
+.user-role { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+
+/* ─── MAIN ─── */
+.main {
+  margin-left: 230px;
+  padding: 28px 32px;
+  min-height: 100vh;
+}
+
+.page { display: none; }
+.page.active { display: block; animation: fadeUp 0.3s ease; }
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+
+.page-title {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+
+.page-sub { color: var(--muted); font-size: 12px; margin-top: 3px; }
+
+/* ─── STATS ─── */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 14px;
+  margin-bottom: 22px;
+}
+
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.2s, border-color 0.2s;
+}
+
+.stat-card:hover { transform: translateY(-2px); border-color: var(--border2); }
+
+.stat-card::after {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.stat-card:hover::after { opacity: 1; }
+
+.stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+
+.stat-value {
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -1.5px;
+  line-height: 1;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.stat-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+.c-cyan { color: var(--cyan); }
+.c-green { color: var(--green); }
+.c-red { color: var(--red); }
+.c-amber { color: var(--amber); }
+
+/* ─── CARD ─── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 22px;
+  margin-bottom: 18px;
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+
+.card-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  color: var(--muted);
+}
+
+/* ─── TABLE ─── */
+.tbl-wrap { overflow-x: auto; }
+
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+
+th {
+  text-align: left;
+  padding: 9px 14px;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+td {
+  padding: 12px 14px;
+  border-bottom: 1px solid rgba(30,34,53,0.6);
+  vertical-align: middle;
+}
+
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: rgba(0,229,255,0.02); }
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 100px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.badge-present { background: var(--green-dim); color: var(--green); border: 1px solid rgba(0,255,157,0.2); }
+.badge-absent  { background: var(--red-dim);   color: var(--red);   border: 1px solid rgba(255,77,109,0.2); }
+.badge-cyan    { background: var(--cyan-dim);   color: var(--cyan);  border: 1px solid rgba(0,229,255,0.2); }
+.badge-amber   { background: var(--amber-dim);  color: var(--amber); border: 1px solid rgba(255,184,48,0.2); }
+
+/* ─── WEBCAM ─── */
+.webcam-container {
+  position: relative;
+  background: #000;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 2px solid var(--border2);
+  aspect-ratio: 16/9;
+  max-height: 340px;
+}
+
+#webcam-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.webcam-overlay {
+  position: absolute; inset: 0;
+  pointer-events: none;
+}
+
+/* Corner brackets */
+.corner {
+  position: absolute;
+  width: 28px; height: 28px;
+  border-color: var(--cyan);
+  border-style: solid;
+  opacity: 0.8;
+}
+
+.corner-tl { top: 12px; left: 12px; border-width: 2px 0 0 2px; border-radius: 4px 0 0 0; }
+.corner-tr { top: 12px; right: 12px; border-width: 2px 2px 0 0; border-radius: 0 4px 0 0; }
+.corner-bl { bottom: 12px; left: 12px; border-width: 0 0 2px 2px; border-radius: 0 0 0 4px; }
+.corner-br { bottom: 12px; right: 12px; border-width: 0 2px 2px 0; border-radius: 0 0 4px 0; }
+
+/* Scan line */
+.scan-line {
+  position: absolute;
+  left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+  animation: scanMove 3s ease-in-out infinite;
+  display: none;
+}
+
+@keyframes scanMove {
+  0% { top: 10%; }
+  50% { top: 90%; }
+  100% { top: 10%; }
+}
+
+.webcam-status {
+  position: absolute;
+  bottom: 12px; left: 12px;
+  font-size: 11px;
+  font-family: 'JetBrains Mono', monospace;
+  display: flex; align-items: center; gap: 6px;
+}
+
+.status-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--muted2);
+}
+
+.status-dot.active { background: var(--green); box-shadow: 0 0 8px var(--green); animation: pulse 1s infinite; }
+.status-dot.scanning { background: var(--cyan); box-shadow: 0 0 8px var(--cyan); animation: pulse 0.5s infinite; }
+
+.recognized-box {
+  margin-top: 14px;
+  min-height: 56px;
+  background: var(--surface2);
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  padding: 14px 16px;
+}
+
+.recognized-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  animation: fadeUp 0.3s ease;
+}
+
+.recognized-item:last-child { border-bottom: none; }
+
+.recog-face {
+  width: 36px; height: 36px;
+  background: var(--cyan-dim);
+  border: 1px solid rgba(0,229,255,0.3);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+}
+
+/* ─── PROGRESS ─── */
+.progress-bar {
+  height: 6px;
+  background: var(--surface3);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--cyan), var(--green));
+  transition: width 0.6s ease;
+}
+
+/* ─── CHAT ─── */
+.chat-wrap {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 200px);
+  max-height: 600px;
+}
+
+.chat-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.msg {
+  display: flex;
+  gap: 10px;
+  max-width: 80%;
+  animation: fadeUp 0.25s ease;
+}
+
+.msg.user { align-self: flex-end; flex-direction: row-reverse; }
+
+.msg-avatar {
+  width: 30px; height: 30px;
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+.msg.bot .msg-avatar { background: var(--cyan-dim); border: 1px solid rgba(0,229,255,0.2); }
+.msg.user .msg-avatar { background: var(--surface3); border: 1px solid var(--border2); }
+
+.msg-bubble {
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.msg.bot .msg-bubble {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-top-left-radius: 4px;
+  color: var(--text);
+}
+
+.msg.user .msg-bubble {
+  background: var(--cyan-dim);
+  border: 1px solid rgba(0,229,255,0.2);
+  color: var(--cyan);
+  border-top-right-radius: 4px;
+}
+
+.chat-input-wrap {
+  display: flex;
+  gap: 10px;
+  padding: 14px 16px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.chat-input {
+  flex: 1;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  padding: 11px 14px;
+  color: var(--text);
+  font-family: 'Outfit', sans-serif;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.chat-input:focus { border-color: var(--cyan); }
+
+.chat-send-btn {
+  background: var(--cyan);
+  color: #000;
+  border: none;
+  border-radius: 10px;
+  width: 44px; height: 44px;
+  cursor: pointer;
+  font-size: 18px;
+  transition: all 0.2s;
+  display: flex; align-items: center; justify-content: center;
+}
+
+.chat-send-btn:hover { background: #33eaff; transform: scale(1.05); }
+
+/* ─── STUDENT REGISTER FORM ─── */
+.register-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.register-grid .full { grid-column: 1 / -1; }
+
+.face-capture-box {
+  background: var(--surface2);
+  border: 2px dashed var(--border2);
+  border-radius: 12px;
+  padding: 14px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.2s;
+  position: relative;
+  overflow: hidden;
+}
+
+.face-capture-box:hover { border-color: var(--cyan); }
+.face-capture-box.captured { border-color: var(--green); border-style: solid; }
+
+#captured-preview {
+  width: 100%; max-height: 160px;
+  object-fit: cover;
+  border-radius: 8px;
+  display: none;
+}
+
+/* ─── MODAL ─── */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.75);
+  backdrop-filter: blur(4px);
+  z-index: 100;
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal-overlay.open { display: flex; }
+
+.modal {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 18px;
+  padding: 28px;
+  width: 100%;
+  max-width: 500px;
+  animation: fadeUp 0.3s ease;
+  position: relative;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.modal-title {
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 20px;
+}
+
+.modal-close {
+  position: absolute;
+  top: 18px; right: 18px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  width: 28px; height: 28px;
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 16px;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.2s;
+}
+
+.modal-close:hover { color: var(--text); border-color: var(--border2); }
+
+/* ─── TOAST ─── */
+#toast {
+  position: fixed;
+  bottom: 24px; right: 24px;
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 12px;
+  padding: 14px 20px;
+  font-size: 13px;
+  font-weight: 500;
+  z-index: 999;
+  display: none;
+  animation: fadeUp 0.3s ease;
+  max-width: 320px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+}
+
+/* ─── EMPTY STATE ─── */
+.empty {
+  text-align: center;
+  padding: 48px 24px;
+  color: var(--muted);
+}
+
+.empty-icon { font-size: 40px; margin-bottom: 12px; }
+.empty-text { font-size: 13px; }
+
+/* ─── SCROLLBAR ─── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--muted2); }
+
+select option { background: var(--surface2); }
+
+/* ─── FORM GRID ─── */
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 0; }
+.form-group { margin-bottom: 16px; }
+
+/* ─── QUICK CHIPS ─── */
+.chip-list { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.chip {
+  padding: 5px 12px;
+  border-radius: 100px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--muted);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.chip:hover { border-color: var(--cyan); color: var(--cyan); }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════ LOGIN ══════════════════ -->
+<div id="login-screen">
+  <div class="login-wrap">
+    <div class="login-left">
+      <div class="brand-icon">👁️</div>
+      <div class="brand-name">Face<span>Attend</span></div>
+      <div class="brand-desc">AI-powered attendance tracking using facial recognition. Touchless, accurate, and real-time.</div>
+      <div class="feature-item"><div class="feature-dot"></div>Real-time facial recognition via webcam</div>
+      <div class="feature-item"><div class="feature-dot"></div>Automated attendance logging</div>
+      <div class="feature-item"><div class="feature-dot"></div>Admin & student dashboards</div>
+      <div class="feature-item"><div class="feature-dot"></div>Built-in AI chat assistant</div>
+      <div class="feature-item"><div class="feature-dot"></div>Export reports to CSV</div>
+    </div>
+    <div class="login-right">
+      <div class="login-title">Sign In</div>
+      <div class="login-sub">Access your attendance portal</div>
+      <div class="error-box" id="login-error">Invalid username or password.</div>
+      <div class="form-group">
+        <label>Username</label>
+        <input type="text" id="login-user" placeholder="Enter username" />
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="login-pass" placeholder="Enter password" />
+      </div>
+      <button class="btn btn-cyan" onclick="doLogin()">Sign In →</button>
+      <div class="demo-hint">
+        Admin: <strong>admin</strong> / admin123 &nbsp;|&nbsp; Faculty: <strong>faculty</strong> / faculty123<br>
+        <span style="color:var(--green);font-size:11px;">Students: login with Roll Number + password set during registration</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════ APP ══════════════════ -->
+<div id="app">
+  <div class="sidebar">
+    <div class="sidebar-brand">
+      <div class="sidebar-icon">👁️</div>
+      <div class="sidebar-title">Face<span>Attend</span></div>
+    </div>
+    <div id="nav-container"></div>
+    <div class="sidebar-footer">
+      <div class="user-chip">
+        <div class="avatar" id="user-avatar">A</div>
+        <div>
+          <div class="user-name" id="user-display-name">Admin</div>
+          <div class="user-role" id="user-display-role">Administrator</div>
+        </div>
+      </div>
+      <button class="btn btn-outline btn-sm" style="width:100%" onclick="logout()">Sign Out</button>
+    </div>
+  </div>
+
+  <div class="main">
+
+    <!-- ── DASHBOARD ── -->
+    <div class="page" id="page-dashboard">
+      <div class="page-header">
+        <div><div class="page-title">Dashboard</div><div class="page-sub">System overview & recent activity</div></div>
+        <div id="live-clock" style="font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--muted)"></div>
+      </div>
+      <div class="stats-grid" id="dash-stats"></div>
+      <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:18px;">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Recent Sessions</div></div>
+          <div class="tbl-wrap" id="dash-recent"></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">Quick Actions</div></div>
+          <div style="display:flex;flex-direction:column;gap:10px;" id="quick-actions"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── FACIAL RECOGNITION ── -->
+    <div class="page" id="page-recognize">
+      <div class="page-header">
+        <div><div class="page-title">Facial Recognition</div><div class="page-sub">🤖 AUTO mode — scans every 5 seconds automatically</div></div>
+        <!-- Countdown timer -->
+        <div id="countdown-wrap" style="display:none;flex-direction:column;align-items:center;gap:4px;">
+          <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;">Next scan in</div>
+          <div id="countdown-ring" style="position:relative;width:52px;height:52px;">
+            <svg width="52" height="52" style="transform:rotate(-90deg)">
+              <circle cx="26" cy="26" r="22" fill="none" stroke="var(--border2)" stroke-width="3"/>
+              <circle id="countdown-circle" cx="26" cy="26" r="22" fill="none" stroke="var(--cyan)" stroke-width="3"
+                stroke-dasharray="138" stroke-dashoffset="0" style="transition:stroke-dashoffset 1s linear;"/>
+            </svg>
+            <div id="countdown-num" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:16px;font-weight:700;color:var(--cyan);">5</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+        <div>
+          <div class="card" style="margin-bottom:16px;">
+            <div class="card-header"><div class="card-title">Session Setup</div></div>
+            <div class="form-group"><label>Subject</label><select id="recog-subject"></select></div>
+            <div class="form-row">
+              <div class="form-group"><label>Date</label><input type="date" id="recog-date" /></div>
+            </div>
+            <!-- Camera selector for iVCam -->
+            <div class="form-group" style="margin-top:4px;">
+              <label style="display:flex;align-items:center;justify-content:space-between;">
+                <span>Camera Source</span>
+                <button class="btn btn-outline btn-sm" onclick="refreshCameraList()" style="font-size:10px;padding:3px 8px;">🔄 Refresh</button>
+              </label>
+              <select id="camera-select" style="font-family:'JetBrains Mono',monospace;font-size:12px;"></select>
+            </div>
+            <div style="padding:8px 12px;background:var(--surface2);border-radius:8px;border-left:3px solid var(--amber);font-size:11px;color:var(--muted);margin-top:4px;">
+              📱 <strong style="color:var(--amber);">iVCam users:</strong> Connect phone via USB → Open iVCam app on both devices → Click 🔄 Refresh → Select iVCam from dropdown
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Live Camera</div>
+              <div id="auto-badge" style="display:none;" class="badge badge-present" >⚡ AUTO SCANNING</div>
+            </div>
+
+            <!-- Camera + face-box canvas stacked -->
+            <div class="webcam-container" style="position:relative;">
+              <video id="webcam-video" autoplay muted playsinline style="width:100%;display:block;border-radius:10px;"></video>
+              <!-- Face detection box canvas overlaid on video -->
+              <canvas id="face-overlay" style="position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;border-radius:10px;"></canvas>
+              <!-- Hidden canvas for capture -->
+              <canvas id="webcam-canvas" style="display:none;"></canvas>
+              <div class="webcam-overlay">
+                <div class="corner corner-tl"></div>
+                <div class="corner corner-tr"></div>
+                <div class="corner corner-bl"></div>
+                <div class="corner corner-br"></div>
+                <div class="scan-line" id="scan-line"></div>
+                <div class="webcam-status">
+                  <div class="status-dot" id="status-dot"></div>
+                  <span id="status-text" style="color:var(--muted)">Camera off</span>
+                </div>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:10px;margin-top:14px;">
+              <button class="btn btn-cyan" style="flex:1" onclick="startCamera()">▶ Start + Auto Scan</button>
+              <button class="btn btn-outline" style="flex:1" onclick="stopCamera()">■ Stop</button>
+              <button class="btn btn-green btn-sm" id="scan-btn" onclick="captureAndRecognize()" style="display:none;flex:1">⚡ Manual Scan</button>
+            </div>
+
+            <!-- Total marked counter -->
+            <div style="margin-top:12px;padding:10px 14px;background:var(--surface2);border-radius:10px;border:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+              <span style="font-size:12px;color:var(--muted)">Total marked this session</span>
+              <span id="session-total" style="font-family:'JetBrains Mono',monospace;font-size:18px;font-weight:800;color:var(--green)">0</span>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="card" style="margin-bottom:16px;">
+            <div class="card-header">
+              <div class="card-title">Recognition Feed</div>
+              <span class="badge badge-cyan" id="recog-count">0 detected</span>
+            </div>
+            <div class="recognized-box" id="recognized-feed">
+              <div class="empty"><div class="empty-icon">👤</div><div class="empty-text">Start camera — attendance marks automatically!</div></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Session Log</div>
+              <button class="btn btn-outline btn-sm" onclick="clearLog()">Clear</button>
+            </div>
+            <div id="session-log" style="max-height:220px;overflow-y:auto;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);"></div>
+            <div class="empty" id="log-empty"><div class="empty-text">No events yet</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── REPORTS ── -->
+    <div class="page" id="page-reports">
+      <div class="page-header">
+        <div><div class="page-title">Reports</div><div class="page-sub">Detailed attendance records & analytics</div></div>
+        <button class="btn btn-outline btn-sm" onclick="exportCSV()">⬇ Export CSV</button>
+      </div>
+      <div class="card" style="margin-bottom:18px;">
+        <div class="card-header"><div class="card-title">Filters</div></div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Subject</label>
+            <select id="rpt-subject"><option value="">All Subjects</option></select>
+          </div>
+          <div class="form-group">
+            <label>Student</label>
+            <select id="rpt-student"><option value="">All Students</option></select>
+          </div>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="applyReportFilters()">Apply Filters</button>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Attendance Records</div><span class="badge badge-cyan" id="record-count">0 records</span></div>
+        <div class="tbl-wrap" id="reports-table"></div>
+      </div>
+    </div>
+
+    <!-- ── SUMMARY ── -->
+    <div class="page" id="page-summary">
+      <div class="page-header">
+        <div><div class="page-title">Summary</div><div class="page-sub">Student-wise attendance overview with progress</div></div>
+      </div>
+      <div class="card">
+        <div class="tbl-wrap" id="summary-table"></div>
+      </div>
+    </div>
+
+    <!-- ── STUDENTS ── -->
+    <div class="page" id="page-students">
+      <div class="page-header">
+        <div><div class="page-title">Students</div><div class="page-sub">Register students & train the face recognition model</div></div>
+        <div style="display:flex;gap:10px;">
+          <button class="btn btn-cyan btn-sm" onclick="openRegisterModal()">+ Register Student</button>
+          <button class="btn btn-green btn-sm" onclick="trainModel()" id="train-btn">🧠 Train Model</button>
+        </div>
+      </div>
+      <!-- Train status card -->
+      <div class="card" style="margin-bottom:16px;padding:16px 20px;" id="train-status-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <div style="width:44px;height:44px;background:var(--green-dim);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;">🧠</div>
+            <div>
+              <div style="font-weight:700;font-size:14px;">Face Recognition Model</div>
+              <div style="font-size:12px;color:var(--muted);margin-top:2px;" id="train-status-text">Click "Train Model" after registering all students</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <span id="train-badge" class="badge badge-cyan">Not Trained</span>
+            <div style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted);" id="train-count">0 students</div>
+          </div>
+        </div>
+        <!-- Progress bar during training -->
+        <div id="train-progress" style="display:none;margin-top:14px;">
+          <div style="font-size:11px;color:var(--cyan);margin-bottom:6px;">Training in progress...</div>
+          <div style="background:var(--surface2);border-radius:99px;height:6px;overflow:hidden;">
+            <div id="train-bar" style="height:100%;background:var(--cyan);border-radius:99px;width:0%;transition:width 0.3s;"></div>
+          </div>
+        </div>
+        <!-- Step guide -->
+        <div style="margin-top:14px;padding:12px 14px;background:var(--surface2);border-radius:10px;border-left:3px solid var(--cyan);">
+          <div style="font-size:12px;font-weight:600;color:var(--cyan);margin-bottom:6px;">📋 How to setup:</div>
+          <div style="font-size:12px;color:var(--muted);line-height:1.8;">
+            <span style="color:var(--text);">Step 1</span> → Register all students with clear face photos<br>
+            <span style="color:var(--text);">Step 2</span> → Click 🧠 <strong style="color:var(--green);">Train Model</strong> button<br>
+            <span style="color:var(--text);">Step 3</span> → Go to <strong style="color:var(--cyan);">Facial Recognition</strong> page<br>
+            <span style="color:var(--text);">Step 4</span> → Start camera → System auto-marks attendance!
+          </div>
+        </div>
+      </div>
+      <div class="card"><div class="tbl-wrap" id="students-table"></div></div>
+    </div>
+
+    <!-- ── SUBJECTS ── -->
+    <div class="page" id="page-subjects">
+      <div class="page-header">
+        <div><div class="page-title">Subjects</div><div class="page-sub">Manage course subjects</div></div>
+        <button class="btn btn-cyan btn-sm" onclick="openSubjectModal()">+ Add Subject</button>
+      </div>
+      <div class="card" id="subjects-card"></div>
+    </div>
+
+    <!-- ── CHAT ── -->
+    <div class="page" id="page-chat">
+      <div class="page-header">
+        <div><div class="page-title">AI Assistant</div><div class="page-sub">Query attendance data in natural language</div></div>
+      </div>
+      <div class="card" style="padding:0;overflow:hidden;">
+        <div class="chat-wrap">
+          <div class="chat-messages" id="chat-messages">
+            <div class="msg bot">
+              <div class="msg-avatar">🤖</div>
+              <div class="msg-bubble">Hi! I'm your attendance assistant. I can answer questions about attendance records, student stats, absentees, and more.<br><br>Try asking me something! 👇</div>
+            </div>
+          </div>
+          <div class="chip-list" style="padding:0 16px 8px;">
+            <div class="chip" onclick="quickChat(this)">Today's attendance</div>
+            <div class="chip" onclick="quickChat(this)">Who was absent today?</div>
+            <div class="chip" onclick="quickChat(this)">Show overall stats</div>
+            <div class="chip" onclick="quickChat(this)">Low attendance students</div>
+          </div>
+          <div class="chat-input-wrap">
+            <input class="chat-input" id="chat-input" placeholder="Ask about attendance..." onkeydown="if(event.key==='Enter')sendChat()" />
+            <button class="chat-send-btn" onclick="sendChat()">↑</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── MY ATTENDANCE (Student Dashboard) ── -->
+    <div class="page" id="page-my-attendance">
+      <div class="page-header">
+        <div>
+          <div class="page-title">My Dashboard</div>
+          <div class="page-sub" id="student-welcome">Welcome back! Here's your attendance overview.</div>
+        </div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);text-align:right;">
+          <div id="student-roll-display" style="font-size:16px;font-weight:700;color:var(--cyan);"></div>
+          <div id="student-dept-display"></div>
+        </div>
+      </div>
+
+      <!-- Overall stats -->
+      <div class="stats-grid" id="student-stats"></div>
+
+      <!-- Alert banner for low attendance -->
+      <div id="student-alert" style="display:none;margin-bottom:18px;padding:14px 18px;background:rgba(255,77,109,0.1);border:1px solid rgba(255,77,109,0.3);border-radius:12px;border-left:4px solid var(--red);">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span style="font-size:20px;">⚠️</span>
+          <div>
+            <div style="font-weight:700;color:var(--red);font-size:14px;">Low Attendance Warning!</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px;" id="student-alert-text"></div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1.6fr;gap:18px;margin-bottom:18px;">
+
+        <!-- Subject-wise progress -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Subject-wise Attendance</div>
+          </div>
+          <div id="student-progress"></div>
+        </div>
+
+        <!-- Recent attendance log -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Recent Attendance Log</div>
+            <span class="badge badge-cyan" id="student-record-count">0 records</span>
+          </div>
+          <div class="tbl-wrap" id="student-log-table"></div>
+        </div>
+      </div>
+
+      <!-- Monthly calendar view -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📅 This Month's Attendance</div>
+          <div id="month-label" style="font-size:12px;color:var(--muted);font-family:'JetBrains Mono',monospace;"></div>
+        </div>
+        <div id="student-calendar" style="display:flex;flex-wrap:wrap;gap:6px;padding:4px 0;"></div>
+        <div style="display:flex;gap:16px;margin-top:12px;padding-top:10px;border-top:1px solid var(--border);">
+          <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);">
+            <div style="width:12px;height:12px;border-radius:3px;background:var(--green);"></div>Present
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);">
+            <div style="width:12px;height:12px;border-radius:3px;background:var(--red);"></div>Absent
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);">
+            <div style="width:12px;height:12px;border-radius:3px;background:var(--surface3);border:1px solid var(--border);"></div>No class
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- Register Student Modal -->
+<div class="modal-overlay" id="modal-register">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-register')">×</button>
+    <div class="modal-title">Register Student</div>
+    <div class="register-grid">
+      <div class="form-group"><label>Full Name</label><input type="text" id="reg-name" placeholder="e.g. Alice Johnson" /></div>
+      <div class="form-group"><label>Roll Number</label><input type="text" id="reg-roll" placeholder="e.g. CS004" /></div>
+      <div class="form-group"><label>Department</label><input type="text" id="reg-dept" placeholder="e.g. Computer Science" /></div>
+      <div class="form-group"><label>Year</label>
+        <select id="reg-year">
+          <option>1st Year</option><option>2nd Year</option><option>3rd Year</option><option>4th Year</option>
+        </select>
+      </div>
+      <!-- NEW: Login password for student -->
+      <div class="form-group"><label>Login Password</label><input type="password" id="reg-password" placeholder="Student sets this to login" /></div>
+      <div class="form-group"><label>Confirm Password</label><input type="password" id="reg-password2" placeholder="Re-enter password" /></div>
+      <div class="form-group full">
+        <label>Face Photo</label>
+        <div class="face-capture-box" id="face-capture-box" onclick="triggerCapture()">
+          <img id="captured-preview" />
+          <div id="capture-placeholder">
+            <div style="font-size:32px;margin-bottom:8px;">📸</div>
+            <div style="font-size:13px;color:var(--muted)">Click to capture from webcam or upload photo</div>
+            <input type="file" id="face-file-input" accept="image/*" style="display:none" onchange="handleFaceUpload(event)" />
+          </div>
+        </div>
+        <div style="margin-top:8px;display:flex;gap:8px;">
+          <button class="btn btn-outline btn-sm" onclick="captureFromWebcam()">📷 Capture from Camera</button>
+          <button class="btn btn-outline btn-sm" onclick="document.getElementById('face-file-input').click()">📁 Upload Photo</button>
+        </div>
+      </div>
+    </div>
+    <!-- login hint -->
+    <div style="margin-top:8px;padding:10px 14px;background:var(--surface2);border-radius:8px;border-left:3px solid var(--green);font-size:12px;color:var(--muted);">
+      💡 Student will login using their <strong style="color:var(--cyan);">Roll Number</strong> as username and the password set above.
+    </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:12px;">
+      <button class="btn btn-outline btn-sm" onclick="closeModal('modal-register')">Cancel</button>
+      <button class="btn btn-cyan btn-sm" onclick="registerStudent()">Register Student</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Subject Modal -->
+<div class="modal-overlay" id="modal-subject">
+  <div class="modal" style="max-width:360px;">
+    <button class="modal-close" onclick="closeModal('modal-subject')">×</button>
+    <div class="modal-title">Add Subject</div>
+    <div class="form-group"><label>Subject Name</label><input type="text" id="new-subject-input" placeholder="e.g. Biology" /></div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;">
+      <button class="btn btn-outline btn-sm" onclick="closeModal('modal-subject')">Cancel</button>
+      <button class="btn btn-cyan btn-sm" onclick="addSubject()">Add Subject</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = "http://localhost:5000/api";
+let currentUser = null;
+let videoStream = null;
+let capturedFaceB64 = null;
+let recognitionInterval = null;
+let logLines = [];
+
+// ─── Demo data (used when backend is offline) ─────────────────────
+const DEMO = {
+  users: {
+    admin: { password: "admin123", role: "admin", name: "Administrator" },
+    faculty: { password: "faculty123", role: "faculty", name: "Dr. Priya Sharma" },
+    student1: { password: "student123", role: "student", name: "Alice Johnson", roll_no: "CS001" },
+    student2: { password: "student123", role: "student", name: "Bob Smith", roll_no: "CS002" }
+  },
+  students: {
+    CS001: { name: "Alice Johnson", roll_no: "CS001", department: "Computer Science", year: "2nd Year", face_registered: true },
+    CS002: { name: "Bob Smith", roll_no: "CS002", department: "Computer Science", year: "2nd Year", face_registered: false },
+    CS003: { name: "Carol White", roll_no: "CS003", department: "Physics", year: "1st Year", face_registered: true },
+    CS004: { name: "David Kumar", roll_no: "CS004", department: "Mathematics", year: "3rd Year", face_registered: false }
+  },
+  subjects: ["Mathematics", "Physics", "Chemistry", "Computer Science", "English"],
+  attendance: {}
+};
+
+// Seed demo attendance
+(function() {
+  const dates = ["2025-11-10","2025-11-11","2025-11-12","2025-11-13","2025-11-14","2025-11-17","2025-11-18"];
+  const subs = ["Computer Science","Mathematics","Physics"];
+  subs.forEach(sub => {
+    dates.forEach(d => {
+      const key = `${sub}_${d}`;
+      const records = {};
+      Object.keys(DEMO.students).forEach(r => {
+        records[r] = { status: Math.random()>0.25?"Present":"Absent", time: "09:00:00", method: Math.random()>0.5?"facial_recognition":"manual" };
+      });
+      DEMO.attendance[key] = { subject: sub, date: d, records };
+    });
+  });
+})();
+
+// ─── API helper (falls back to demo if backend offline) ───────────
+async function api(endpoint, method="GET", body=null) {
+  try {
+    const opts = { method, headers: { "Content-Type": "application/json" } };
+    if (body) opts.body = JSON.stringify(body);
+    const res = await fetch(API + endpoint, opts);
+    return await res.json();
+  } catch {
+    return null; // Backend offline
+  }
+}
+
+// ─── AUTH ─────────────────────────────────────────────────────────
+async function doLogin() {
+  const username = document.getElementById("login-user").value.trim();
+  const password = document.getElementById("login-pass").value.trim();
+  const err = document.getElementById("login-error");
+
+  // Try backend first
+  const result = await api("/login", "POST", { username, password });
+
+  let user = null;
+  if (result && result.success) {
+    user = result.user;
+  } else if (DEMO.users[username] && DEMO.users[username].password === password) {
+    // Demo fallback
+    const u = DEMO.users[username];
+    user = { username, name: u.name, role: u.role, roll_no: u.roll_no };
+  }
+
+  if (user) {
+    currentUser = user;
+    err.style.display = "none";
+    document.getElementById("login-screen").style.display = "none";
+    document.getElementById("app").style.display = "block";
+    initApp();
+  } else {
+    err.style.display = "block";
+  }
+}
+
+function logout() {
+  stopCamera();
+  currentUser = null;
+  document.getElementById("app").style.display = "none";
+  document.getElementById("login-screen").style.display = "flex";
+  document.getElementById("login-user").value = "";
+  document.getElementById("login-pass").value = "";
+}
+
+document.getElementById("login-pass").addEventListener("keydown", e => { if(e.key==="Enter") doLogin(); });
+
+// ─── INIT ─────────────────────────────────────────────────────────
+function initApp() {
+  const u = currentUser;
+  document.getElementById("user-display-name").textContent = u.name;
+  document.getElementById("user-display-role").textContent = u.role;
+  document.getElementById("user-avatar").textContent = u.name.split(" ").map(x=>x[0]).join("").slice(0,2).toUpperCase();
+
+  const adminNav = [
+    { section: "Overview", items: [
+      { id: "dashboard", emoji: "▦", label: "Dashboard" },
+    ]},
+    { section: "Attendance", items: [
+      { id: "recognize", emoji: "👁️", label: "Facial Recognition", live: true },
+      { id: "reports",   emoji: "≡",  label: "Reports" },
+      { id: "summary",   emoji: "◉",  label: "Summary" },
+    ]},
+    { section: "Management", items: [
+      { id: "students",  emoji: "⊞",  label: "Students" },
+      { id: "subjects",  emoji: "◈",  label: "Subjects" },
+    ]},
+    { section: "Tools", items: [
+      { id: "chat",      emoji: "💬", label: "AI Assistant" },
+    ]}
+  ];
+
+  const studentNav = [
+    { section: "My Portal", items: [
+      { id: "my-attendance", emoji: "◉", label: "My Attendance" },
+      { id: "chat", emoji: "💬", label: "AI Assistant" },
+    ]}
+  ];
+
+  const navDef = (u.role === "student") ? studentNav : adminNav;
+  const nav = document.getElementById("nav-container");
+  nav.innerHTML = "";
+
+  navDef.forEach(section => {
+    const lbl = document.createElement("div");
+    lbl.className = "nav-section-label";
+    lbl.textContent = section.section;
+    nav.appendChild(lbl);
+
+    section.items.forEach(item => {
+      const el = document.createElement("div");
+      el.className = "nav-item";
+      el.id = `nav-${item.id}`;
+      el.innerHTML = `<span class="nav-emoji">${item.emoji}</span>${item.label}${item.live ? '<span class="live-badge">LIVE</span>' : ''}`;
+      el.onclick = () => showPage(item.id);
+      nav.appendChild(el);
+    });
+  });
+
+  // Clock
+  setInterval(() => {
+    const el = document.getElementById("live-clock");
+    if (el) el.textContent = new Date().toLocaleTimeString();
+  }, 1000);
+
+  showPage(u.role === "student" ? "my-attendance" : "dashboard");
+}
+
+function showPage(id) {
+  document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+  document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
+  const page = document.getElementById(`page-${id}`);
+  const navItem = document.getElementById(`nav-${id}`);
+  if (page) page.classList.add("active");
+  if (navItem) navItem.classList.add("active");
+  renderPage(id);
+}
+
+// ─── DATA HELPERS ─────────────────────────────────────────────────
+async function getStudents() {
+  const r = await api("/students");
+  return r || DEMO.students;
+}
+
+async function getSubjects() {
+  const r = await api("/subjects");
+  return r || DEMO.subjects;
+}
+
+async function getAttendance() {
+  const r = await api("/attendance");
+  return r || DEMO.attendance;
+}
+
+async function getStats() {
+  const r = await api("/stats");
+  if (r) return r;
+  const students = DEMO.students;
+  const sessions = Object.values(DEMO.attendance);
+  const total = sessions.reduce((a,s) => a+Object.keys(s.records).length, 0);
+  const present = sessions.reduce((a,s) => a+Object.values(s.records).filter(r=>getStatus(r)==="Present").length, 0);
+  return {
+    total_students: Object.keys(students).length,
+    total_subjects: DEMO.subjects.length,
+    total_sessions: sessions.length,
+    avg_attendance: total ? Math.round(present/total*100) : 0
+  };
+}
+
+function getStatus(r) { return typeof r === "object" ? r.status : r; }
+function getTime(r) { return typeof r === "object" ? r.time : ""; }
+function getMethod(r) { return typeof r === "object" ? r.method : "manual"; }
+
+// ─── RENDER ───────────────────────────────────────────────────────
+function renderPage(id) {
+  if (id === "dashboard") renderDashboard();
+  else if (id === "recognize") renderRecognize();
+  else if (id === "reports") renderReports();
+  else if (id === "summary") renderSummary();
+  else if (id === "students") renderStudents();
+  else if (id === "subjects") renderSubjects();
+  else if (id === "chat") {} // static
+  else if (id === "my-attendance") renderMyAttendance();
+}
+
+// ─── DASHBOARD ────────────────────────────────────────────────────
+async function renderDashboard() {
+  const stats = await getStats();
+  document.getElementById("dash-stats").innerHTML = `
+    <div class="stat-card"><div class="stat-label">Students</div><div class="stat-value c-cyan">${stats.total_students}</div></div>
+    <div class="stat-card"><div class="stat-label">Subjects</div><div class="stat-value" style="color:var(--amber)">${stats.total_subjects}</div></div>
+    <div class="stat-card"><div class="stat-label">Sessions</div><div class="stat-value">${stats.total_sessions}</div></div>
+    <div class="stat-card"><div class="stat-label">Avg Attendance</div><div class="stat-value c-green">${stats.avg_attendance}%</div></div>
+  `;
+
+  const attendance = await getAttendance();
+  const sessions = Object.values(attendance).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,6);
+
+  if (!sessions.length) {
+    document.getElementById("dash-recent").innerHTML = `<div class="empty"><div class="empty-icon">📋</div><div class="empty-text">No sessions yet</div></div>`;
+  } else {
+    let html = `<table><thead><tr><th>Subject</th><th>Date</th><th>Present</th><th>Rate</th><th>Method</th></tr></thead><tbody>`;
+    sessions.forEach(s => {
+      const vals = Object.values(s.records);
+      const p = vals.filter(r=>getStatus(r)==="Present").length;
+      const t = vals.length;
+      const pct = t ? Math.round(p/t*100) : 0;
+      const hasFR = vals.some(r=>getMethod(r)==="facial_recognition");
+      const col = pct>=75?"var(--green)":pct>=50?"var(--amber)":"var(--red)";
+      html += `<tr>
+        <td style="font-weight:600">${s.subject}</td>
+        <td style="color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:12px">${s.date}</td>
+        <td><span class="badge badge-present">✓ ${p}/${t}</span></td>
+        <td style="color:${col};font-weight:700;font-family:'JetBrains Mono',monospace">${pct}%</td>
+        <td>${hasFR ? '<span class="badge badge-cyan">👁 AI</span>' : '<span class="badge" style="color:var(--muted)">Manual</span>'}</td>
+      </tr>`;
+    });
+    html += `</tbody></table>`;
+    document.getElementById("dash-recent").innerHTML = html;
+  }
+
+  document.getElementById("quick-actions").innerHTML = `
+    <button class="btn btn-outline" style="justify-content:flex-start" onclick="showPage('recognize')">👁️ &nbsp;Start Recognition Session</button>
+    <button class="btn btn-outline" style="justify-content:flex-start" onclick="showPage('students')">+ &nbsp;Register New Student</button>
+    <button class="btn btn-outline" style="justify-content:flex-start" onclick="showPage('reports')">≡ &nbsp;View Reports</button>
+    <button class="btn btn-outline" style="justify-content:flex-start" onclick="showPage('chat')">💬 &nbsp;Chat with AI Assistant</button>
+  `;
+}
+
+// ─── TRAIN MODEL ─────────────────────────────────────────────────
+async function trainModel() {
+  const btn        = document.getElementById("train-btn");
+  const badge      = document.getElementById("train-badge");
+  const statusText = document.getElementById("train-status-text");
+  const progress   = document.getElementById("train-progress");
+  const bar        = document.getElementById("train-bar");
+
+  btn.disabled    = true;
+  btn.textContent = "⏳ Training...";
+  progress.style.display = "block";
+
+  let pct = 0;
+  const anim = setInterval(() => {
+    pct = Math.min(pct + Math.random() * 15, 90);
+    bar.style.width = pct + "%";
+  }, 200);
+
+  const result = await api("/train", "POST", {});
+  clearInterval(anim);
+  bar.style.width = "100%";
+  setTimeout(() => { progress.style.display = "none"; bar.style.width = "0%"; }, 800);
+
+  btn.disabled    = false;
+  btn.textContent = "🧠 Train Model";
+
+  if (result && result.success) {
+    badge.textContent = "✅ Trained";
+    badge.className   = "badge badge-present";
+    statusText.textContent = `Model trained! ${result.count} student face(s) loaded. Ready for recognition!`;
+    document.getElementById("train-count").textContent = `${result.count} students`;
+    showToast(`✅ ${result.message}`);
+  } else {
+    badge.textContent = "❌ Failed";
+    badge.className   = "badge badge-absent";
+    statusText.textContent = result?.message || "Training failed. Make sure students have face photos.";
+    showToast("❌ " + (result?.message || "Training failed!"));
+  }
+}
+
+// ─── CAMERA LIST ──────────────────────────────────────────────────
+async function refreshCameraList() {
+  const sel = document.getElementById("camera-select");
+  if (!sel) return;
+  try {
+    await navigator.mediaDevices.getUserMedia({ video: true }).then(s => s.getTracks().forEach(t => t.stop()));
+    const devices      = await navigator.mediaDevices.enumerateDevices();
+    const videoDevices = devices.filter(d => d.kind === "videoinput");
+    sel.innerHTML = videoDevices.map((d, i) => {
+      const label   = d.label || `Camera ${i + 1}`;
+      const isIvcam = label.toLowerCase().includes("ivcam") || label.toLowerCase().includes("e2e");
+      return `<option value="${d.deviceId}">${isIvcam ? "📱 " : "📷 "}${label}${isIvcam ? " ← iVCam" : ""}</option>`;
+    }).join("") || `<option value="">Default Camera</option>`;
+    const ivcam = videoDevices.find(d =>
+      d.label.toLowerCase().includes("ivcam") || d.label.toLowerCase().includes("e2e")
+    );
+    if (ivcam) { sel.value = ivcam.deviceId; showToast("📱 iVCam detected and selected automatically!"); }
+    else showToast(`🎥 Found ${videoDevices.length} camera(s)`);
+  } catch(e) {
+    sel.innerHTML = `<option value="">Default Camera</option>`;
+  }
+}
+
+// ─── FACIAL RECOGNITION ───────────────────────────────────────────
+const AUTO_SCAN_INTERVAL = 5000;
+let countdownTimer   = null;
+let countdownSeconds = 5;
+let sessionMarked    = new Set();
+let sessionTotal     = 0;
+let faceBoxes        = [];
+let faceBoxInterval  = null;
+
+async function renderRecognize() {
+  const subjects = await getSubjects();
+  const sel = document.getElementById("recog-subject");
+  sel.innerHTML = subjects.map(s=>`<option>${s}</option>`).join("");
+  document.getElementById("recog-date").value = new Date().toISOString().split("T")[0];
+  sessionMarked.clear();
+  sessionTotal = 0;
+  const tot = document.getElementById("session-total");
+  if (tot) tot.textContent = "0";
+  await refreshCameraList();
+}
+
+async function startCamera() {
+  try {
+    // Use selected camera from dropdown (supports iVCam)
+    const sel      = document.getElementById("camera-select");
+    const deviceId = sel ? sel.value : null;
+
+    const constraints = {
+      video: deviceId
+        ? { deviceId: { exact: deviceId }, width: { ideal: 1280 }, height: { ideal: 720 } }
+        : { width: { ideal: 1280 }, height: { ideal: 720 } }
+    };
+
+    videoStream = await navigator.mediaDevices.getUserMedia(constraints);
+    const video = document.getElementById("webcam-video");
+    video.srcObject = videoStream;
+
+    // Wait for video to be ready
+    video.onloadedmetadata = () => {
+      startFaceBoxDrawing();
+    };
+
+    document.getElementById("status-dot").className = "status-dot active";
+    document.getElementById("status-text").textContent = "Camera active — auto scanning";
+    document.getElementById("scan-btn").style.display = "flex";
+    document.getElementById("scan-line").style.display = "block";
+    document.getElementById("auto-badge").style.display = "inline-flex";
+    document.getElementById("countdown-wrap").style.display = "flex";
+
+    showToast("✅ Camera started — Auto scanning every 5 seconds!");
+
+    // Start auto-scan immediately then every 5 seconds
+    captureAndRecognize();
+    startCountdown();
+
+  } catch(e) {
+    showToast("⚠️ Camera access denied. Check browser permissions.");
+    console.error(e);
+  }
+}
+
+function startCountdown() {
+  countdownSeconds = 5;
+  updateCountdownUI(5);
+  if (countdownTimer) clearInterval(countdownTimer);
+
+  countdownTimer = setInterval(() => {
+    countdownSeconds--;
+    updateCountdownUI(countdownSeconds);
+    if (countdownSeconds <= 0) {
+      captureAndRecognize();
+      countdownSeconds = 5;
+      updateCountdownUI(5);
+    }
+  }, 1000);
+}
+
+function updateCountdownUI(sec) {
+  const num    = document.getElementById("countdown-num");
+  const circle = document.getElementById("countdown-circle");
+  if (num) num.textContent = sec;
+  if (circle) {
+    const circumference = 2 * Math.PI * 22; // r=22 → ~138
+    const offset = circumference * (1 - sec / 5);
+    circle.style.strokeDashoffset = offset;
+    circle.style.stroke = sec <= 2 ? "var(--green)" : "var(--cyan)";
+  }
+}
+
+// Draw face detection boxes continuously on canvas overlay
+function startFaceBoxDrawing() {
+  if (faceBoxInterval) clearInterval(faceBoxInterval);
+  faceBoxInterval = setInterval(() => {
+    drawFaceBoxes();
+  }, 100); // 10fps drawing
+}
+
+function drawFaceBoxes() {
+  const video   = document.getElementById("webcam-video");
+  const overlay = document.getElementById("face-overlay");
+  if (!overlay || !video || !video.videoWidth) return;
+
+  overlay.width  = video.videoWidth;
+  overlay.height = video.videoHeight;
+  const ctx = overlay.getContext("2d");
+  ctx.clearRect(0, 0, overlay.width, overlay.height);
+
+  if (!faceBoxes || faceBoxes.length === 0) return;
+
+  const scaleX = video.offsetWidth  / video.videoWidth;
+  const scaleY = video.offsetHeight / video.videoHeight;
+
+  faceBoxes.forEach(box => {
+    const x = box.x * scaleX;
+    const y = box.y * scaleY;
+    const w = box.w * scaleX;
+    const h = box.h * scaleY;
+
+    // Glowing green box
+    ctx.shadowColor   = "#00ff9d";
+    ctx.shadowBlur    = 12;
+    ctx.strokeStyle   = "#00ff9d";
+    ctx.lineWidth     = 2.5;
+    ctx.strokeRect(x, y, w, h);
+
+    // Corner accents
+    ctx.shadowBlur  = 0;
+    ctx.strokeStyle = "#00e5ff";
+    ctx.lineWidth   = 3;
+    const cs = 16; // corner size
+    // TL
+    ctx.beginPath(); ctx.moveTo(x, y+cs); ctx.lineTo(x, y); ctx.lineTo(x+cs, y); ctx.stroke();
+    // TR
+    ctx.beginPath(); ctx.moveTo(x+w-cs, y); ctx.lineTo(x+w, y); ctx.lineTo(x+w, y+cs); ctx.stroke();
+    // BL
+    ctx.beginPath(); ctx.moveTo(x, y+h-cs); ctx.lineTo(x, y+h); ctx.lineTo(x+cs, y+h); ctx.stroke();
+    // BR
+    ctx.beginPath(); ctx.moveTo(x+w-cs, y+h); ctx.lineTo(x+w, y+h); ctx.lineTo(x+w, y+h-cs); ctx.stroke();
+
+    // Label below box if name available
+    if (box.name) {
+      ctx.shadowBlur    = 6;
+      ctx.shadowColor   = "#000";
+      ctx.fillStyle     = "rgba(0,229,255,0.85)";
+      ctx.fillRect(x, y + h + 2, w, 22);
+      ctx.shadowBlur    = 0;
+      ctx.fillStyle     = "#000";
+      ctx.font          = `bold 12px 'JetBrains Mono', monospace`;
+      ctx.textAlign     = "center";
+      ctx.fillText(box.name, x + w/2, y + h + 16);
+    }
+  });
+}
+
+function stopCamera() {
+  if (videoStream) { videoStream.getTracks().forEach(t => t.stop()); videoStream = null; }
+  if (recognitionInterval)  { clearInterval(recognitionInterval);  recognitionInterval = null; }
+  if (countdownTimer)       { clearInterval(countdownTimer);       countdownTimer = null; }
+  if (faceBoxInterval)      { clearInterval(faceBoxInterval);      faceBoxInterval = null; }
+
+  faceBoxes = [];
+  const overlay = document.getElementById("face-overlay");
+  if (overlay) { const ctx = overlay.getContext("2d"); ctx.clearRect(0,0,overlay.width,overlay.height); }
+
+  const video = document.getElementById("webcam-video");
+  if (video) video.srcObject = null;
+
+  const dot = document.getElementById("status-dot");
+  const txt = document.getElementById("status-text");
+  if (dot) { dot.className = "status-dot"; txt.textContent = "Camera off"; }
+
+  const btn = document.getElementById("scan-btn");
+  if (btn) btn.style.display = "none";
+
+  const sl = document.getElementById("scan-line");
+  if (sl) sl.style.display = "none";
+
+  const badge = document.getElementById("auto-badge");
+  if (badge) badge.style.display = "none";
+
+  const cw = document.getElementById("countdown-wrap");
+  if (cw) cw.style.display = "none";
+
+  showToast("⏹️ Camera stopped");
+}
+
+async function captureAndRecognize() {
+  const video = document.getElementById("webcam-video");
+  if (!video || !videoStream || !video.videoWidth) return;
+
+  const canvas = document.getElementById("webcam-canvas");
+  canvas.width  = video.videoWidth  || 640;
+  canvas.height = video.videoHeight || 480;
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(video, 0, 0);
+  const frameB64 = canvas.toDataURL("image/jpeg", 0.8);
+
+  const subject  = document.getElementById("recog-subject").value;
+  const dateVal  = document.getElementById("recog-date").value;
+
+  document.getElementById("status-dot").className = "status-dot scanning";
+  document.getElementById("status-text").textContent = "Scanning...";
+
+  const result = await api("/recognize", "POST", { frame: frameB64, subject, date: dateVal });
+
+  document.getElementById("status-dot").className = "status-dot active";
+  document.getElementById("status-text").textContent = "Camera active — auto scanning";
+
+  if (result && result.success !== undefined) {
+    // Update face boxes for canvas drawing (backend returns face positions if available)
+    if (result.face_positions) {
+      faceBoxes = result.face_positions.map((pos, i) => ({
+        ...pos,
+        name: result.recognized[i] ? result.recognized[i].name : null
+      }));
+    } else if (result.recognized && result.recognized.length > 0) {
+      // Simulate boxes in center-ish area if no position data
+      faceBoxes = result.recognized.map((r, i) => ({
+        x: 120 + i * 180, y: 80, w: 160, h: 180, name: r.name
+      }));
+    } else {
+      faceBoxes = [];
+    }
+
+    if (result.recognized && result.recognized.length > 0) {
+      updateRecognitionFeed(result.recognized, result.newly_marked || []);
+      result.recognized.forEach(r => addLog(`👁️ Detected: ${r.name} (${r.confidence}%)`));
+    }
+
+    if (result.newly_marked && result.newly_marked.length > 0) {
+      result.newly_marked.forEach(name => {
+        if (!sessionMarked.has(name)) {
+          sessionMarked.add(name);
+          sessionTotal++;
+          addLog(`✅ Marked Present: ${name}`);
+        } else {
+          addLog(`🔄 Updated timestamp: ${name}`);
+        }
+      });
+      const tot = document.getElementById("session-total");
+      if (tot) tot.textContent = sessionTotal;
+      showToast(`✅ Present: ${result.newly_marked.join(", ")}`);
+    }
+  } else {
+    faceBoxes = [];
+  }
+}
+
+function updateRecognitionFeed(recognized, newlyMarked) {
+  const feed = document.getElementById("recognized-feed");
+  document.getElementById("recog-count").textContent = `${recognized.length} face(s) detected`;
+
+  if (!recognized.length) {
+    feed.innerHTML = `<div class="empty"><div class="empty-icon">🔍</div><div class="empty-text">No faces in frame — students enter the class</div></div>`;
+    return;
+  }
+
+  // Show all detected faces including unknowns
+  feed.innerHTML = recognized.map((r, i) => {
+    const isKnown   = r.roll_no && r.roll_no !== "";
+    const isMarked  = newlyMarked.includes(r.name);
+    const icon      = isKnown ? "😊" : "❓";
+    const nameLabel = isKnown ? r.name : "Unknown Person";
+    const subLabel  = isKnown
+      ? `${r.roll_no} · ${r.confidence}% match`
+      : "Not registered in system";
+    const badgeClass = !isKnown ? "badge-absent"
+      : isMarked ? "badge-present" : "badge-cyan";
+    const badgeText = !isKnown ? "Unknown"
+      : isMarked ? "✓ Marked" : "🔄 Updated";
+    return `
+      <div class="recognized-item" style="border-left:3px solid ${isKnown ? (isMarked ? "var(--green)" : "var(--cyan)") : "var(--red)"};">
+        <div class="recog-face">${icon}</div>
+        <div style="flex:1">
+          <div style="font-weight:600;font-size:13px">${nameLabel}</div>
+          <div style="font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace">${subLabel}</div>
+        </div>
+        <span class="badge ${badgeClass}">${badgeText}</span>
+      </div>`;
+  }).join("");
+}
+
+function addLog(msg) {
+  logLines.push(`[${new Date().toLocaleTimeString()}] ${msg}`);
+  if (logLines.length > 30) logLines.shift();
+  const log = document.getElementById("session-log");
+  const empty = document.getElementById("log-empty");
+  if (log) {
+    log.innerHTML = logLines.map(l => `<div style="padding:3px 0;border-bottom:1px solid var(--border)">${l}</div>`).join("");
+    log.scrollTop = log.scrollHeight;
+  }
+  if (empty) empty.style.display = "none";
+}
+
+function clearLog() {
+  logLines = [];
+  const log = document.getElementById("session-log");
+  if (log) log.innerHTML = "";
+  document.getElementById("log-empty").style.display = "block";
+}
+
+// ─── REPORTS ──────────────────────────────────────────────────────
+async function renderReports() {
+  const subjects = await getSubjects();
+  const students = await getStudents();
+
+  const subSel = document.getElementById("rpt-subject");
+  const stuSel = document.getElementById("rpt-student");
+  subSel.innerHTML = `<option value="">All Subjects</option>` + subjects.map(s=>`<option>${s}</option>`).join("");
+  stuSel.innerHTML = `<option value="">All Students</option>` + Object.values(students).map(s=>`<option value="${s.roll_no}">${s.name}</option>`).join("");
+
+  await applyReportFilters();
+}
+
+async function applyReportFilters() {
+  const subFilter = document.getElementById("rpt-subject").value;
+  const stuFilter = document.getElementById("rpt-student").value;
+  const attendance = await getAttendance();
+  const students = await getStudents();
+
+  let rows = [];
+  Object.values(attendance).forEach(session => {
+    if (subFilter && session.subject !== subFilter) return;
+    Object.entries(session.records).forEach(([roll, record]) => {
+      if (stuFilter && roll !== stuFilter) return;
+      const s = students[roll] || {};
+      rows.push({ ...s, subject: session.subject, date: session.date, status: getStatus(record), time: getTime(record), method: getMethod(record) });
+    });
+  });
+
+  rows.sort((a,b) => b.date.localeCompare(a.date));
+  document.getElementById("record-count").textContent = `${rows.length} records`;
+
+  if (!rows.length) {
+    document.getElementById("reports-table").innerHTML = `<div class="empty"><div class="empty-icon">🔍</div><div class="empty-text">No records found</div></div>`;
+    return;
+  }
+
+  let html = `<table><thead><tr><th>Name</th><th>Roll No</th><th>Subject</th><th>Date</th><th>Time</th><th>Status</th><th>Method</th></tr></thead><tbody>`;
+  rows.forEach(r => {
+    html += `<tr>
+      <td style="font-weight:500">${r.name||"Unknown"}</td>
+      <td style="font-family:'JetBrains Mono',monospace;color:var(--muted);font-size:12px">${r.roll_no||r.roll}</td>
+      <td>${r.subject}</td>
+      <td style="color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:12px">${r.date}</td>
+      <td style="color:var(--muted);font-size:12px">${r.time||"—"}</td>
+      <td><span class="badge ${r.status==="Present"?"badge-present":"badge-absent"}">${r.status==="Present"?"✓":"✗"} ${r.status}</span></td>
+      <td>${r.method==="facial_recognition"?'<span class="badge badge-cyan">👁 AI</span>':'<span class="badge" style="color:var(--muted)">Manual</span>'}</td>
+    </tr>`;
+  });
+  html += "</tbody></table>";
+  document.getElementById("reports-table").innerHTML = html;
+}
+
+async function exportCSV() {
+  const attendance = await getAttendance();
+  const students = await getStudents();
+  let csv = "Roll No,Name,Department,Subject,Date,Status,Time,Method\n";
+  Object.values(attendance).forEach(session => {
+    Object.entries(session.records).forEach(([roll, record]) => {
+      const s = students[roll] || {};
+      csv += `${roll},"${s.name||""}","${s.department||""}","${session.subject}",${session.date},${getStatus(record)},${getTime(record)},${getMethod(record)}\n`;
+    });
+  });
+  const blob = new Blob([csv], { type: "text/csv" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `attendance_${new Date().toISOString().split("T")[0]}.csv`;
+  a.click();
+  showToast("✅ CSV exported successfully!");
+}
+
+// ─── SUMMARY ──────────────────────────────────────────────────────
+async function renderSummary() {
+  const students = await getStudents();
+  const attendance = await getAttendance();
+  const sessions = Object.values(attendance);
+
+  let html = `<table><thead><tr><th>Name</th><th>Roll No</th><th>Dept</th><th>Present</th><th>Absent</th><th>Total</th><th>Attendance %</th></tr></thead><tbody>`;
+
+  Object.values(students).forEach(s => {
+    const p = sessions.reduce((a,sess) => a+(getStatus(sess.records[s.roll_no])==="Present"?1:0), 0);
+    const ab = sessions.reduce((a,sess) => a+(getStatus(sess.records[s.roll_no])==="Absent"?1:0), 0);
+    const t = p + ab;
+    const pct = t ? (p/t*100).toFixed(1) : null;
+    const col = !pct?"var(--muted)":pct>=75?"var(--green)":pct>=50?"var(--amber)":"var(--red)";
+    html += `<tr>
+      <td style="font-weight:600">${s.name}</td>
+      <td style="font-family:'JetBrains Mono',monospace;color:var(--muted);font-size:12px">${s.roll_no}</td>
+      <td style="color:var(--muted);font-size:12px">${s.department||"—"}</td>
+      <td><span class="badge badge-present">✓ ${p}</span></td>
+      <td><span class="badge badge-absent">✗ ${ab}</span></td>
+      <td style="font-family:'JetBrains Mono',monospace">${t}</td>
+      <td>
+        ${pct ? `<div style="display:flex;align-items:center;gap:10px">
+          <div class="progress-bar" style="width:80px"><div class="progress-fill" style="width:${pct}%;background:${col}"></div></div>
+          <span style="color:${col};font-weight:700;font-family:'JetBrains Mono',monospace">${pct}%</span>
+        </div>` : '<span style="color:var(--muted)">N/A</span>'}
+      </td>
+    </tr>`;
+  });
+  html += "</tbody></table>";
+  document.getElementById("summary-table").innerHTML = html;
+}
+
+// ─── STUDENTS ─────────────────────────────────────────────────────
+async function renderStudents() {
+  const students = await getStudents();
+  const list = Object.values(students);
+
+  if (!list.length) {
+    document.getElementById("students-table").innerHTML = `<div class="empty"><div class="empty-icon">👤</div><div class="empty-text">No students registered yet</div></div>`;
+    return;
+  }
+
+  let html = `<table><thead><tr><th>Name</th><th>Roll No</th><th>Department</th><th>Year</th><th>Face</th><th>Actions</th></tr></thead><tbody>`;
+  list.forEach(s => {
+    html += `<tr>
+      <td style="font-weight:600">${s.name}</td>
+      <td style="font-family:'JetBrains Mono',monospace;color:var(--muted);font-size:12px">${s.roll_no}</td>
+      <td style="color:var(--muted)">${s.department||"—"}</td>
+      <td style="color:var(--muted)">${s.year||"—"}</td>
+      <td>${s.face_registered?'<span class="badge badge-present">✓ Registered</span>':'<span class="badge badge-absent">✗ Not set</span>'}</td>
+      <td><button class="btn btn-red btn-sm" onclick="deleteStudent('${s.roll_no}')">Remove</button></td>
+    </tr>`;
+  });
+  html += "</tbody></table>";
+  document.getElementById("students-table").innerHTML = html;
+}
+
+function openRegisterModal() {
+  ["reg-name","reg-roll","reg-dept","reg-password","reg-password2"].forEach(id => document.getElementById(id).value="");
+  capturedFaceB64 = null;
+  document.getElementById("captured-preview").style.display = "none";
+  document.getElementById("capture-placeholder").style.display = "block";
+  document.getElementById("face-capture-box").classList.remove("captured");
+  document.getElementById("modal-register").classList.add("open");
+}
+
+function triggerCapture() { document.getElementById("face-file-input").click(); }
+
+function handleFaceUpload(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    capturedFaceB64 = ev.target.result;
+    const preview = document.getElementById("captured-preview");
+    preview.src = capturedFaceB64;
+    preview.style.display = "block";
+    document.getElementById("capture-placeholder").style.display = "none";
+    document.getElementById("face-capture-box").classList.add("captured");
+  };
+  reader.readAsDataURL(file);
+}
+
+async function captureFromWebcam() {
+  if (!videoStream) {
+    showToast("⚠️ Start the camera on the Recognition page first.");
+    return;
+  }
+  const video = document.getElementById("webcam-video");
+  const canvas = document.createElement("canvas");
+  canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+  canvas.getContext("2d").drawImage(video, 0, 0);
+  capturedFaceB64 = canvas.toDataURL("image/jpeg", 0.9);
+  const preview = document.getElementById("captured-preview");
+  preview.src = capturedFaceB64;
+  preview.style.display = "block";
+  document.getElementById("capture-placeholder").style.display = "none";
+  document.getElementById("face-capture-box").classList.add("captured");
+  showToast("📸 Face captured!");
+}
+
+async function registerStudent() {
+  const name  = document.getElementById("reg-name").value.trim();
+  const roll  = document.getElementById("reg-roll").value.trim();
+  const dept  = document.getElementById("reg-dept").value.trim();
+  const year  = document.getElementById("reg-year").value;
+  const pass  = document.getElementById("reg-password").value.trim();
+  const pass2 = document.getElementById("reg-password2").value.trim();
+
+  if (!name || !roll)  { showToast("⚠️ Name and Roll Number are required"); return; }
+  if (!pass)           { showToast("⚠️ Please set a login password for this student"); return; }
+  if (pass !== pass2)  { showToast("⚠️ Passwords do not match!"); return; }
+
+  const payload = { name, roll_no: roll, department: dept, year, face_image: capturedFaceB64, password: pass };
+  const result  = await api("/students", "POST", payload);
+
+  if (result && result.success) {
+    showToast(`✅ ${name} registered! They can login with Roll No: ${roll}`);
+  } else if (result && result.error) {
+    showToast(`❌ ${result.error}`); return;
+  } else {
+    DEMO.students[roll] = { name, roll_no: roll, department: dept, year, face_registered: !!capturedFaceB64 };
+    showToast(`✅ [Demo] ${name} registered!`);
+  }
+
+  closeModal("modal-register");
+  renderStudents();
+}
+
+async function deleteStudent(roll) {
+  if (!confirm(`Remove student ${roll}?`)) return;
+  const result = await api(`/students/${roll}`, "DELETE");
+  if (!result || !result.success) { delete DEMO.students[roll]; }
+  renderStudents();
+  showToast("🗑️ Student removed");
+}
+
+// ─── SUBJECTS ─────────────────────────────────────────────────────
+async function renderSubjects() {
+  const subjects = await getSubjects();
+  const card = document.getElementById("subjects-card");
+
+  if (!subjects.length) {
+    card.innerHTML = `<div class="empty"><div class="empty-icon">📚</div><div class="empty-text">No subjects</div></div>`;
+    return;
+  }
+
+  card.innerHTML = subjects.map((s, i) => `
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--border)">
+      <div style="display:flex;align-items:center;gap:12px">
+        <div style="width:8px;height:8px;background:var(--cyan);border-radius:50%;box-shadow:0 0 8px var(--cyan)"></div>
+        <span style="font-weight:500">${s}</span>
+      </div>
+      <button class="btn btn-red btn-sm" onclick="removeSubject(${i})">Remove</button>
+    </div>
+  `).join("").replace(/<div[^>]*style="[^"]*border-bottom[^"]*"[^>]*>(?=[^]*<\/div>(?![\s\S]*<\/div>))/, x => x.replace("border-bottom:1px solid var(--border)", "border-bottom:none"));
+}
+
+function openSubjectModal() {
+  document.getElementById("new-subject-input").value = "";
+  document.getElementById("modal-subject").classList.add("open");
+}
+
+async function addSubject() {
+  const name = document.getElementById("new-subject-input").value.trim();
+  if (!name) { showToast("⚠️ Enter a subject name"); return; }
+  const result = await api("/subjects", "POST", { name });
+  if (!result || !result.success) {
+    if (!DEMO.subjects.includes(name)) DEMO.subjects.push(name);
+  }
+  closeModal("modal-subject");
+  renderSubjects();
+  showToast("✅ Subject added: " + name);
+}
+
+async function removeSubject(idx) {
+  const subjects = await getSubjects();
+  if (!confirm(`Remove "${subjects[idx]}"?`)) return;
+  DEMO.subjects.splice(idx, 1);
+  renderSubjects();
+  showToast("🗑️ Subject removed");
+}
+
+// ─── CHAT ─────────────────────────────────────────────────────────
+async function sendChat() {
+  const input = document.getElementById("chat-input");
+  const msg = input.value.trim();
+  if (!msg) return;
+  input.value = "";
+
+  appendMsg(msg, "user");
+
+  const result = await api("/chat", "POST", { message: msg });
+  if (result && result.reply) {
+    appendMsg(result.reply, "bot");
+  } else {
+    // Demo local chat
+    appendMsg(localChat(msg), "bot");
+  }
+}
+
+function quickChat(el) {
+  document.getElementById("chat-input").value = el.textContent;
+  sendChat();
+}
+
+function appendMsg(text, role) {
+  const messages = document.getElementById("chat-messages");
+  const div = document.createElement("div");
+  div.className = `msg ${role}`;
+  div.innerHTML = `
+    <div class="msg-avatar">${role==="bot"?"🤖":"👤"}</div>
+    <div class="msg-bubble">${text}</div>
+  `;
+  messages.appendChild(div);
+  messages.scrollTop = messages.scrollHeight;
+}
+
+function localChat(msg) {
+  msg = msg.toLowerCase();
+  const sessions = Object.values(DEMO.attendance);
+
+  if (/hello|hi|hey/.test(msg)) return "Hello! 👋 Ask me about attendance stats, student records, or today's session!";
+
+  if (/today/.test(msg)) {
+    const today = new Date().toISOString().split("T")[0];
+    const todaySessions = sessions.filter(s => s.date === today);
+    if (!todaySessions.length) return `No sessions recorded for today (${today}) yet.`;
+    return "📅 Today's sessions:\n" + todaySessions.map(s => {
+      const p = Object.values(s.records).filter(r=>getStatus(r)==="Present").length;
+      return `• ${s.subject}: ${p}/${Object.keys(s.records).length} present`;
+    }).join("\n");
+  }
+
+  if (/overall|stats|total|summary/.test(msg)) {
+    const total = sessions.reduce((a,s)=>a+Object.keys(s.records).length,0);
+    const p = sessions.reduce((a,s)=>a+Object.values(s.records).filter(r=>getStatus(r)==="Present").length,0);
+    return `📊 Overall Stats:\n• Students: ${Object.keys(DEMO.students).length}\n• Subjects: ${DEMO.subjects.length}\n• Sessions: ${sessions.length}\n• Avg Attendance: ${total?Math.round(p/total*100):0}%`;
+  }
+
+  if (/absent/.test(msg)) {
+    const all = new Set();
+    sessions.forEach(s => Object.entries(s.records).forEach(([r,v])=>{if(getStatus(v)==="Absent")all.add(DEMO.students[r]?.name||r)}));
+    return all.size ? "❌ Students with absences:\n" + [...all].map(n=>`• ${n}`).join("\n") : "✅ No absences on record!";
+  }
+
+  if (/low|75|defaulter|warning/.test(msg)) {
+    const low = Object.values(DEMO.students).filter(s => {
+      const p = sessions.reduce((a,ss)=>a+(getStatus(ss.records[s.roll_no])==="Present"?1:0),0);
+      const t = sessions.filter(ss=>s.roll_no in ss.records).length;
+      return t>0 && (p/t)<0.75;
+    });
+    return low.length ? "⚠️ Students below 75%:\n" + low.map(s=>`• ${s.name}`).join("\n") : "✅ All students above 75%!";
+  }
+
+  for (const sub of DEMO.subjects) {
+    if (msg.includes(sub.toLowerCase())) {
+      const subSessions = sessions.filter(s=>s.subject===sub);
+      const p = subSessions.reduce((a,s)=>a+Object.values(s.records).filter(r=>getStatus(r)==="Present").length,0);
+      const t = subSessions.reduce((a,s)=>a+Object.keys(s.records).length,0);
+      return `📚 ${sub}:\n• Sessions: ${subSessions.length}\n• Attendance rate: ${t?Math.round(p/t*100):0}%\n• Present records: ${p}/${t}`;
+    }
+  }
+
+  return "I can help with:\n• Today's attendance\n• Overall stats\n• Subject-wise data\n• Absent students\n• Low attendance alerts\n\nTry: 'Show Computer Science stats' or 'Who was absent?'";
+}
+
+// ─── MY ATTENDANCE (Student Dashboard) ───────────────────────────
+async function renderMyAttendance() {
+  const roll = currentUser.roll_no;
+  if (!roll) {
+    document.getElementById("student-stats").innerHTML = `<div class="empty"><div class="empty-icon">❌</div><div class="empty-text">No student record linked to this account.</div></div>`;
+    return;
+  }
+
+  const attendance = await getAttendance();
+  const subjects   = await getSubjects();
+  const students   = await getStudents();
+  const me         = students[roll] || {};
+  const sessions   = Object.values(attendance);
+
+  // Update header info
+  document.getElementById("student-welcome").textContent = `Welcome back, ${currentUser.name}! 👋`;
+  document.getElementById("student-roll-display").textContent = roll;
+  document.getElementById("student-dept-display").textContent = `${me.department || ""} · ${me.year || ""}`;
+
+  // Calculate stats
+  const present = sessions.reduce((a,s) => a + (getStatus(s.records[roll]) === "Present" ? 1 : 0), 0);
+  const absent  = sessions.reduce((a,s) => a + (getStatus(s.records[roll]) === "Absent"  ? 1 : 0), 0);
+  const total   = present + absent;
+  const pct     = total ? (present / total * 100).toFixed(1) : "0";
+  const pctNum  = parseFloat(pct);
+  const pctCol  = pctNum >= 75 ? "var(--green)" : pctNum >= 50 ? "var(--amber)" : "var(--red)";
+
+  // Alert if below 75%
+  const alertBox  = document.getElementById("student-alert");
+  const alertText = document.getElementById("student-alert-text");
+  if (total > 0 && pctNum < 75) {
+    const needed = Math.ceil((0.75 * total - present) / 0.25);
+    alertBox.style.display = "block";
+    alertText.textContent  = `Your attendance is ${pct}%. You need to attend ${needed} more class(es) to reach 75%.`;
+  } else {
+    alertBox.style.display = "none";
+  }
+
+  // Stats cards
+  document.getElementById("student-stats").innerHTML = `
+    <div class="stat-card">
+      <div class="stat-label">Present</div>
+      <div class="stat-value c-green">${present}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Absent</div>
+      <div class="stat-value" style="color:var(--red)">${absent}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Total Classes</div>
+      <div class="stat-value">${total}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Overall %</div>
+      <div class="stat-value" style="color:${pctCol}">${pct}%</div>
+      <div style="margin-top:8px;">
+        <div class="progress-bar"><div class="progress-fill" style="width:${pct}%;background:${pctCol}"></div></div>
+      </div>
+    </div>
+  `;
+
+  // Subject-wise progress bars
+  let progHtml = "";
+  let lowSubjects = [];
+  subjects.forEach(sub => {
+    const subSessions = sessions.filter(s => s.subject === sub && roll in s.records);
+    if (!subSessions.length) return;
+    const p   = subSessions.filter(s => getStatus(s.records[roll]) === "Present").length;
+    const t   = subSessions.length;
+    const sp  = Math.round(p / t * 100);
+    const col = sp >= 75 ? "var(--green)" : sp >= 50 ? "var(--amber)" : "var(--red)";
+    const icon = sp >= 75 ? "✅" : sp >= 50 ? "⚠️" : "❌";
+    if (sp < 75) lowSubjects.push(sub);
+    progHtml += `
+      <div style="margin-bottom:18px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="font-size:14px;">${icon}</span>
+            <span style="font-weight:600;font-size:13px;">${sub}</span>
+          </div>
+          <span style="color:${col};font-weight:800;font-family:'JetBrains Mono',monospace;font-size:13px;">${sp}%</span>
+        </div>
+        <div class="progress-bar" style="height:8px;">
+          <div class="progress-fill" style="width:${sp}%;background:${col};"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-top:4px;">
+          <span style="font-size:10px;color:var(--muted);">${p} present / ${t} total</span>
+          <span style="font-size:10px;color:${col};">${sp >= 75 ? "✓ Good" : sp >= 50 ? "Need improvement" : "⚠ Critical"}</span>
+        </div>
+      </div>
+    `;
+  });
+  document.getElementById("student-progress").innerHTML = progHtml ||
+    `<div class="empty"><div class="empty-icon">📚</div><div class="empty-text">No attendance data yet</div></div>`;
+
+  // Recent records table
+  const myRecords = sessions
+    .filter(s => roll in s.records)
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .slice(0, 20);
+
+  document.getElementById("student-record-count").textContent = `${myRecords.length} records`;
+
+  if (!myRecords.length) {
+    document.getElementById("student-log-table").innerHTML =
+      `<div class="empty"><div class="empty-icon">📋</div><div class="empty-text">No records yet</div></div>`;
+  } else {
+    let html = `<table><thead><tr><th>Subject</th><th>Date</th><th>Time</th><th>Status</th><th>Method</th></tr></thead><tbody>`;
+    myRecords.forEach(s => {
+      const r  = s.records[roll];
+      const st = getStatus(r);
+      html += `<tr>
+        <td style="font-weight:600">${s.subject}</td>
+        <td style="color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:11px">${s.date}</td>
+        <td style="color:var(--muted);font-size:11px">${getTime(r) || "—"}</td>
+        <td><span class="badge ${st === "Present" ? "badge-present" : "badge-absent"}">${st === "Present" ? "✓" : "✗"} ${st}</span></td>
+        <td>${getMethod(r) === "facial_recognition"
+          ? '<span class="badge badge-cyan" style="font-size:10px;">👁 AI</span>'
+          : '<span class="badge" style="color:var(--muted);font-size:10px;">Manual</span>'}</td>
+      </tr>`;
+    });
+    html += "</tbody></table>";
+    document.getElementById("student-log-table").innerHTML = html;
+  }
+
+  // Monthly calendar
+  const now     = new Date();
+  const year    = now.getFullYear();
+  const month   = now.getMonth();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const monthNames = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  document.getElementById("month-label").textContent = `${monthNames[month]} ${year}`;
+
+  // Build a map of date → status for this month
+  const dateMap = {};
+  myRecords.forEach(s => {
+    const d = s.date;
+    if (!d.startsWith(`${year}-${String(month+1).padStart(2,"0")}`)) return;
+    const day = parseInt(d.split("-")[2]);
+    const st  = getStatus(s.records[roll]);
+    if (!dateMap[day]) dateMap[day] = [];
+    dateMap[day].push(st);
+  });
+
+  let calHtml = "";
+  for (let d = 1; d <= daysInMonth; d++) {
+    const statuses = dateMap[d];
+    let bg, title;
+    if (!statuses) {
+      bg = "var(--surface3)"; title = `${d} — No class`;
+    } else if (statuses.includes("Present")) {
+      bg = "var(--green)"; title = `${d} — Present`;
+    } else {
+      bg = "var(--red)"; title = `${d} — Absent`;
+    }
+    const isToday = d === now.getDate() ? "box-shadow:0 0 0 2px var(--cyan);" : "";
+    calHtml += `<div title="${title}" style="width:32px;height:32px;border-radius:6px;background:${bg};display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:${bg === "var(--surface3)" ? "var(--muted)" : "#000"};cursor:default;${isToday}">${d}</div>`;
+  }
+  document.getElementById("student-calendar").innerHTML = calHtml;
+}
+
+// ─── UTILS ────────────────────────────────────────────────────────
+function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.style.display = "block";
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.style.display = "none", 3500);
+}
+
+document.querySelectorAll(".modal-overlay").forEach(o => {
+  o.addEventListener("click", e => { if (e.target === o) o.classList.remove("open"); });
+});
+</script>
+</body>
+</html>
